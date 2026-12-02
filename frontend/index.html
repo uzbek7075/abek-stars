@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>AbekStars — Telegram Stars & Premium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/main.css?v=1">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+      try {
+        window.Telegram.WebApp.setHeaderColor('#0E0906');
+        window.Telegram.WebApp.setBackgroundColor('#0E0906');
+      } catch(e) {}
+    }
+  </script>
+</head>
+<body>
+  <!-- Ambient Espresso-Brown & Gold Lighting -->
+  <div class="luxury-aura-top"></div>
+  <div class="luxury-aura-bottom"></div>
+
+  <div id="app">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-badge">
+            <svg class="star-vector" width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.9 8.26L21.75 9.17L16.69 13.84L18.02 20.6L12 17.27L5.98 20.6L7.31 13.84L2.25 9.17L9.1 8.26L12 2Z" fill="url(#starGradHeader)"/>
+              <defs>
+                <linearGradient id="starGradHeader" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FDE68A"/>
+                  <stop offset="45%" stop-color="#F59E0B"/>
+                  <stop offset="100%" stop-color="#B45309"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">AbekStars</span>
+            <span class="brand-tag">
+              <span class="live-dot"></span>
+              UZS • Uzcard / Humo
+            </span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="balance-chip" id="headerBalanceChip" onclick="openPaynetModal()">
+            <span class="balance-chip-icon">💵</span>
+            <span id="headerBalanceText">0 сум</span>
+            <span class="balance-chip-plus">+</span>
+          </button>
+
+          <div class="profile-chip" id="profileChip">
+            <div class="profile-avatar" id="userAvatar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <span class="profile-name" id="userName">Клиент</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Active Order Status Banner (показывается, когда заказ оплачен или проверяется админом) -->
+    <div id="activeOrderBanner" class="active-order-banner" style="display:none;" onclick="switchTab('orders')"></div>
+
+    <!-- Recipient username section -->
+    <section class="recipient-section" id="recipientSection">
+      <div class="section-title-row">
+        <span class="field-label">Получатель</span>
+        <span class="field-sublabel">Куда доставить покупку</span>
+      </div>
+      <div class="input-card">
+        <div class="input-prefix">@</div>
+        <input 
+          type="text" 
+          id="recipientInput" 
+          class="recipient-text-input" 
+          placeholder="username" 
+          autocomplete="off" 
+          autocapitalize="off" 
+          spellcheck="false"
+        >
+        <div class="input-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          Подарок
+        </div>
+      </div>
+      <div id="recipientPreviewBox" class="recipient-preview-card" style="display:none;"></div>
+    </section>
+
+    <!-- Segmented Navigation (Tabs) -->
+    <nav class="segmented-control" role="tablist">
+      <button class="segment-btn active" role="tab" data-tab="stars" onclick="switchTab('stars')">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>Звёзды</span>
+      </button>
+
+      <button class="segment-btn" role="tab" data-tab="premium" onclick="switchTab('premium')">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12l4 6-10 12L2 9l4-6z"></path>
+          <path d="M11 3L8 9l4 12 4-12-3-6"></path>
+          <path d="M2 9h20"></path>
+        </svg>
+        <span>Premium</span>
+      </button>
+
+      <button class="segment-btn" role="tab" data-tab="orders" onclick="switchTab('orders')">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span>Заказы</span>
+      </button>
+
+      <button class="segment-btn" id="adminTabBtn" role="tab" data-tab="admin" onclick="switchTab('admin')" style="display: none;">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Управление</span>
+      </button>
+    </nav>
+
+    <!-- Main Content Panels -->
+    <main class="panels-container">
+      <!-- PANEL 1: STARS -->
+      <section class="tab-panel active" id="tab-stars">
+        <div class="glass-card main-calc-card">
+          <div class="card-head">
+            <span class="card-title">Количество звёзд</span>
+            <div class="rate-pill" id="rateBadge">1 ★ = 220 сум</div>
+          </div>
+
+          <!-- Counter display -->
+          <div class="counter-container">
+            <button class="step-btn" onclick="adjustStars(-50)" aria-label="Меньше">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+
+            <div class="amount-field">
+              <input 
+                type="number" 
+                id="starsAmountInput" 
+                class="amount-input" 
+                value="100" 
+                min="50" 
+                step="50" 
+                oninput="onStarsInputChange()"
+              >
+              <span class="currency-symbol">★</span>
+            </div>
+
+            <button class="step-btn" onclick="adjustStars(50)" aria-label="Больше">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Preset Chips -->
+          <div class="presets-row">
+            <button class="preset-pill" onclick="setStars(50)">50</button>
+            <button class="preset-pill active" onclick="setStars(100)">100</button>
+            <button class="preset-pill" onclick="setStars(250)">250</button>
+            <button class="preset-pill" onclick="setStars(500)">500</button>
+            <button class="preset-pill" onclick="setStars(1000)">1 000</button>
+            <button class="preset-pill" onclick="setStars(2500)">2 500</button>
+            <button class="preset-pill" onclick="setStars(5000)">5 000</button>
+          </div>
+
+          <!-- Total summary -->
+          <div class="cost-summary">
+            <div class="cost-line">
+              <span class="cost-label">Итого к оплате</span>
+              <span class="cost-value" id="starsPriceText">22 000 сум</span>
+            </div>
+            <div class="benefit-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+              <span>Выгода ~35% относительно официального App Store</span>
+            </div>
+          </div>
+
+          <button class="cta-primary-btn" onclick="openStarsCheckout()">
+            <span>Оформить заказ</span>
+            <svg class="cta-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Trust / Benefits Cards -->
+        <div class="benefits-grid">
+          <div class="benefit-item">
+            <div class="benefit-icon-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <div class="benefit-texts">
+              <span class="benefit-heading">Мгновенный перевод</span>
+              <span class="benefit-desc">Отправка подарком сразу после подтверждения</span>
+            </div>
+          </div>
+
+          <div class="benefit-item">
+            <div class="benefit-icon-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <div class="benefit-texts">
+              <span class="benefit-heading">Безопасная доставка</span>
+              <span class="benefit-desc">Без передачи паролей и кодов доступа</span>
+            </div>
+          </div>
+
+          <div class="benefit-item">
+            <div class="benefit-icon-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
+              </svg>
+            </div>
+            <div class="benefit-texts">
+              <span class="benefit-heading">Uzcard & Humo</span>
+              <span class="benefit-desc">Оплата через Payme, Click или Uzum Bank</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: PREMIUM -->
+      <section class="tab-panel" id="tab-premium">
+        <div class="premium-lead">
+          <h2 class="panel-headline">Telegram Premium</h2>
+          <p class="panel-subtitle">Официальная подписка с отправкой подарком на любой аккаунт</p>
+        </div>
+
+        <div class="premium-tiers-list">
+          <!-- 3 Months -->
+          <div class="tier-card" onclick="openPremiumCheckout(3)">
+            <div class="tier-left">
+              <div class="tier-duration">3 месяца</div>
+              <div class="tier-per-month" id="prem3PerMonth">~58 300 сум / мес</div>
+            </div>
+            <div class="tier-right">
+              <span class="tier-total" id="prem3Price">175 000 сум</span>
+              <span class="tier-action-pill">Выбрать</span>
+            </div>
+          </div>
+
+          <!-- 6 Months (Popular) -->
+          <div class="tier-card popular" onclick="openPremiumCheckout(6)">
+            <div class="tier-tag">ПОПУЛЯРНЫЙ</div>
+            <div class="tier-left">
+              <div class="tier-duration">6 месяцев</div>
+              <div class="tier-per-month" id="prem6PerMonth">~40 800 сум / мес</div>
+            </div>
+            <div class="tier-right">
+              <span class="tier-total" id="prem6Price">245 000 сум</span>
+              <span class="tier-action-pill">Выбрать</span>
+            </div>
+          </div>
+
+          <!-- 12 Months (Best Value) -->
+          <div class="tier-card best-value" onclick="openPremiumCheckout(12)">
+            <div class="tier-tag green">ВЫГОДА -40%</div>
+            <div class="tier-left">
+              <div class="tier-duration">12 месяцев</div>
+              <div class="tier-per-month" id="prem12PerMonth">~32 900 сум / мес</div>
+            </div>
+            <div class="tier-right">
+              <span class="tier-total" id="prem12Price">395 000 сум</span>
+              <span class="tier-action-pill">Выбрать</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: ORDERS -->
+      <section class="tab-panel" id="tab-orders">
+        <div class="orders-header-row">
+          <h2 class="panel-headline">История заказов</h2>
+          <button class="ghost-refresh-btn" onclick="loadOrders()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Обновить
+          </button>
+        </div>
+
+        <div id="ordersContainer" class="orders-list-box">
+          <div class="loader-wrap"><div class="clean-spinner"></div></div>
+        </div>
+      </section>
+
+      <!-- PANEL 4: ADMIN -->
+      <section class="tab-panel" id="tab-admin">
+        <div class="admin-panel-head">
+          <div>
+            <h2 class="panel-headline">Панель управления</h2>
+            <p class="panel-subtitle">Управление тарифами и подтверждение заказов</p>
+          </div>
+          <span class="admin-badge" id="adminIdBadge">Admin</span>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Всего заказов</span>
+            <span class="metric-val" id="adminMetricTotal">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Ожидают</span>
+            <span class="metric-val highlight" id="adminMetricPending">0</span>
+          </div>
+          <div class="metric-card wide">
+            <span class="metric-label">Выручка (выполнено)</span>
+            <span class="metric-val text-accent" id="adminMetricRevenue">0 сум</span>
+          </div>
+        </div>
+
+        <!-- TON Wallet Balance Monitor -->
+        <div class="glass-card ton-balance-card" id="adminTonBalanceCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <span class="metric-label" style="display:block;">Баланс TON кошелька Fragment</span>
+              <div style="display:flex; align-items:baseline; gap:8px; margin-top:3px;">
+                <span class="metric-val" id="adminTonBalanceVal" style="font-size:1.15rem;">— TON</span>
+                <span id="adminTonStatusBadge" class="status-badge-clean pending">Проверка...</span>
+              </div>
+            </div>
+            <button type="button" class="ghost-refresh-btn" onclick="refreshAdminTonBalance()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              Обновить
+            </button>
+          </div>
+          <div class="field-help" id="adminTonAddressHint" style="margin-top:6px;">Порог уведомления: 5 TON</div>
+        </div>
+
+        <!-- Profit Analytics Card -->
+        <div class="glass-card profit-card" id="adminProfitCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h3 class="card-title" style="margin:0;">Статистика прибыли</h3>
+            <span class="status-badge-clean confirmed" id="profitMarginBadge">0%</span>
+          </div>
+          <div class="period-pills">
+            <button type="button" class="period-pill active" data-period="today" onclick="switchProfitPeriod('today')">Сегодня</button>
+            <button type="button" class="period-pill" data-period="week" onclick="switchProfitPeriod('week')">7 дней</button>
+            <button type="button" class="period-pill" data-period="month" onclick="switchProfitPeriod('month')">30 дней</button>
+            <button type="button" class="period-pill" data-period="all" onclick="switchProfitPeriod('all')">Всё</button>
+          </div>
+          <div class="profit-grid">
+            <div class="profit-box">
+              <span class="metric-label">Чистая прибыль</span>
+              <span class="profit-val profit-ok" id="profitNetVal">0 сум</span>
+            </div>
+            <div class="profit-box">
+              <span class="metric-label">Оборот</span>
+              <span class="profit-val" id="profitRevVal">0 сум</span>
+            </div>
+            <div class="profit-box">
+              <span class="metric-label">Себестоимость</span>
+              <span class="profit-val muted" id="profitCostVal">0 сум</span>
+            </div>
+            <div class="profit-box">
+              <span class="metric-label">Продажи</span>
+              <span class="profit-val" id="profitSalesVal">0 зак.</span>
+            </div>
+          </div>
+          <div class="field-help" id="profitDetailHint" style="margin-top:8px;">Расчёт по себестоимости из настроек (Ташкент UTC+5)</div>
+        </div>
+
+        <!-- Pending Orders in Admin -->
+        <div class="admin-subhead">
+          <span class="field-label">Ожидают вашего подтверждения</span>
+          <button class="ghost-refresh-btn" onclick="loadAdminInfo()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Обновить
+          </button>
+        </div>
+
+        <div id="adminPendingOrdersList" class="admin-orders-list">
+          <div class="loader-wrap"><div class="clean-spinner"></div></div>
+        </div>
+
+        <!-- Settings Form -->
+        <div class="glass-card admin-settings-card">
+          <h3 class="card-title">Тарифы и реквизиты</h3>
+
+          <div class="form-group">
+            <label class="form-label" for="settingStarPrice">Цена за 1 звезду (сум)</label>
+            <input type="number" id="settingStarPrice" class="form-control" placeholder="220">
+          </div>
+
+          <div class="admin-fields-row">
+            <div class="form-group">
+              <label class="form-label" for="settingPrem3">Premium 3м (сум)</label>
+              <input type="number" id="settingPrem3" class="form-control" placeholder="175000">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingPrem6">Premium 6м (сум)</label>
+              <input type="number" id="settingPrem6" class="form-control" placeholder="245000">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingPrem12">Premium 12м (сум)</label>
+            <input type="number" id="settingPrem12" class="form-control" placeholder="395000">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingCardNumber">Номер карты для оплаты</label>
+            <input type="text" id="settingCardNumber" class="form-control" placeholder="9860... (Uzcard / Humo)">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingOrdersGroup">ID группы для заказов (необязательно)</label>
+            <input type="text" id="settingOrdersGroup" class="form-control" placeholder="Пусто = заказы придут в ЛС бота">
+            <span class="field-help">Если оставить пустым, заказы приходят в личные сообщения админам бота</span>
+          </div>
+
+          <div class="admin-divider-title">Себестоимость (для прибыли) и баланс TON</div>
+
+          <div class="admin-fields-row">
+            <div class="form-group">
+              <label class="form-label" for="settingCostStar">Себест. 1 ★ (сум)</label>
+              <input type="number" id="settingCostStar" class="form-control" placeholder="195">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingLowTonThreshold">Порог TON</label>
+              <input type="number" step="0.5" id="settingLowTonThreshold" class="form-control" placeholder="5">
+            </div>
+          </div>
+
+          <div class="admin-fields-row">
+            <div class="form-group">
+              <label class="form-label" for="settingCostPrem3">Себест. Prem 3м</label>
+              <input type="number" id="settingCostPrem3" class="form-control" placeholder="155000">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingCostPrem6">Себест. Prem 6м</label>
+              <input type="number" id="settingCostPrem6" class="form-control" placeholder="207000">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingCostPrem12">Себест. Premium 12м (сум)</label>
+            <input type="number" id="settingCostPrem12" class="form-control" placeholder="370000">
+          </div>
+
+          <button class="cta-primary-btn" id="saveSettingsBtn" onclick="saveAdminSettings()">
+            <span>Сохранить тарифы</span>
+          </button>
+        </div>
+
+        <!-- Bot Broadcast Card -->
+        <div class="glass-card admin-settings-card" style="margin-top: 14px;" id="broadcastAdminCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;">Рассылка по базе бота</h3>
+            <span id="broadcastAudienceBadge" class="status-badge-clean processing">В базе: 0</span>
+          </div>
+          <p class="field-help" style="margin-bottom: 10px;">Отправка сообщения всем пользователям, запускавшим бота (поддерживается HTML: &lt;b&gt;, &lt;i&gt;, &lt;code&gt;)</p>
+
+          <div class="form-group">
+            <textarea id="broadcastTextInput" class="form-control" rows="4" placeholder="Например: ⚡ Снизили цену на Telegram Stars! 1 ★ = 205 сум. Успейте оформить заказ в магазине."></textarea>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="broadcastIncludeBtn" checked>
+            <span>Добавить кнопку «Открыть AbekStars» под сообщением</span>
+          </label>
+
+          <div id="broadcastActionRow" style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" class="cta-secondary-btn" style="flex:1; padding:11px; font-size:0.78rem;" id="broadcastTestBtn" onclick="sendBroadcastTest()">
+              <span>Тест мне</span>
+            </button>
+            <button type="button" class="cta-primary-btn" style="flex:1.4; padding:11px; font-size:0.78rem;" id="broadcastSendBtn" onclick="promptAdminBroadcast()">
+              <span>Отправить всем</span>
+            </button>
+          </div>
+
+          <div id="broadcastResultBox" class="field-help" style="margin-top:8px; display:none;"></div>
+        </div>
+
+        <!-- CardXabar Auto-Confirm Card -->
+        <div class="glass-card admin-settings-card" style="margin-top: 14px;" id="cardXabarAdminCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;">Автооплата @CardXabarBot</h3>
+            <span id="cxStatusBadge" class="status-badge-clean pending">Не подключён</span>
+          </div>
+          <p class="field-help" style="margin-bottom: 12px;">Автоматическая проверка переводов по карте через @CardXabarBot с точностью до 1 сума («копейки»)</p>
+
+          <div class="form-group">
+            <label class="form-label" for="settingAutoConfirmEnabled">Режим подтверждения</label>
+            <select id="settingAutoConfirmEnabled" class="form-control">
+              <option value="true">Автомат (уникальная сумма + @CardXabarBot)</option>
+              <option value="false">Вручную (подтверждает администратор)</option>
+            </select>
+          </div>
+
+          <!-- Connected State Box -->
+          <div id="cxConnectedBox" style="display:none; margin-bottom:12px;">
+            <div class="cx-connected-banner">
+              <div>
+                <div style="font-size:0.78rem; font-weight:700; color:#fff;">Слушатель работает 24/7</div>
+                <div style="font-size:0.72rem; color:var(--blue-bright);" id="cxAccountLabel">@account</div>
+              </div>
+              <span class="status-badge-clean confirmed" id="cxBotResolvedBadge">CardXabar OK</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" class="cta-secondary-btn" style="flex:1; padding:10px; font-size:0.74rem;" onclick="copyCardXabarSession()">
+                <span>📋 Скопировать данные для Render</span>
+              </button>
+              <button type="button" class="action-btn-reject" style="flex:0 0 auto; padding:10px 12px;" onclick="disconnectCardXabar()">
+                Отключить
+              </button>
+            </div>
+          </div>
+
+          <!-- Auth Setup Box -->
+          <div id="cxSetupBox">
+            <div class="admin-fields-row">
+              <div class="form-group">
+                <label class="form-label" for="cxApiId">API ID (my.telegram.org)</label>
+                <input type="text" id="cxApiId" class="form-control" placeholder="Например: 28194021">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cxApiHash">API Hash</label>
+                <input type="text" id="cxApiHash" class="form-control" placeholder="32 символа...">
+              </div>
+            </div>
+            <span class="field-help" style="margin-top:-6px; margin-bottom:10px;">
+              Получить за 1 минуту на <a href="https://my.telegram.org/apps" target="_blank" class="text-link">my.telegram.org/apps</a> → API development tools
+            </span>
+
+            <div class="form-group">
+              <label class="form-label" for="cxPhone">Телефон аккаунта с @CardXabarBot</label>
+              <input type="text" id="cxPhone" class="form-control" placeholder="+998901234567">
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <button type="button" class="cta-primary-btn cta-btn-blue" style="flex:1; padding:11px; font-size:0.76rem;" id="cxSendCodeBtn" onclick="startCardXabarPhoneAuth()">
+                <span>📱 Войти по коду</span>
+              </button>
+              <button type="button" class="cta-secondary-btn" style="flex:1; padding:11px; font-size:0.76rem;" id="cxQrBtn" onclick="startCardXabarQrAuth()">
+                <span>📷 По QR-коду</span>
+              </button>
+            </div>
+
+            <!-- Phone Code Input Step -->
+            <div id="cxCodeBox" style="display:none; padding:12px; background:var(--bg-sunken); border-radius:var(--r-md); border:var(--hairline-strong); margin-bottom:10px;">
+              <label class="form-label" for="cxCodeInput">Введите код из Telegram / SMS</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="cxCodeInput" class="form-control" placeholder="12345" autocomplete="off">
+                <button type="button" class="cta-primary-btn" style="width:auto; padding:0 16px;" onclick="submitCardXabarCode()">ОК</button>
+              </div>
+            </div>
+
+            <!-- QR Display Step -->
+            <div id="cxQrBox" style="display:none; text-align:center; padding:14px; background:var(--bg-sunken); border-radius:var(--r-md); border:var(--hairline-strong); margin-bottom:10px;">
+              <img id="cxQrImg" src="" alt="Telegram QR" style="width:180px; height:180px; border-radius:10px; background:#fff; padding:6px;">
+              <div class="field-help" style="margin-top:8px;">Откройте Telegram на телефоне → Настройки → Устройства → Подключить устройство</div>
+            </div>
+
+            <!-- 2FA Password Step -->
+            <div id="cxPasswordBox" style="display:none; padding:12px; background:var(--bg-sunken); border-radius:var(--r-md); border:var(--hairline-strong); margin-bottom:10px;">
+              <label class="form-label" for="cxPasswordInput">Облачный пароль Telegram (2FA) <span id="cxPasswordHint" style="color:var(--text-soft);"></span></label>
+              <div style="display:flex; gap:8px;">
+                <input type="password" id="cxPasswordInput" class="form-control" placeholder="Ваш пароль 2FA">
+                <button type="button" class="cta-primary-btn" style="width:auto; padding:0 16px;" onclick="submitCardXabarPassword()">Войти</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cxErrorBox" style="display:none; color:var(--error); font-size:0.75rem; margin-top:6px;"></div>
+          <div id="cxRecentLogs" class="cx-logs-box" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- Paynet & User Balances Card -->
+        <div class="glass-card admin-settings-card" style="margin-top: 14px;" id="paynetAdminCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;">💵 Баланс и банкоматы Paynet</h3>
+            <span id="paynetAdminStatusBadge" class="status-badge-clean confirmed">Вкл</span>
+          </div>
+          <p class="field-help" style="margin-bottom: 12px;">Пополнение внутреннего баланса наличными через Paynet (таймер брони запускается сразу при выдаче карты)</p>
+
+          <div class="admin-fields-row">
+            <div class="form-group">
+              <label class="form-label" for="settingPaynetEnabled">Оплата Paynet</label>
+              <select id="settingPaynetEnabled" class="form-control">
+                <option value="true">Включено</option>
+                <option value="false">Отключено</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingPaynetFeePct">Комиссия Paynet (%)</label>
+              <input type="number" step="0.1" id="settingPaynetFeePct" class="form-control" placeholder="3">
+            </div>
+          </div>
+
+          <div class="admin-fields-row">
+            <div class="form-group">
+              <label class="form-label" for="settingPaynetTtlMinutes">Таймер оплаты (мин)</label>
+              <input type="number" id="settingPaynetTtlMinutes" class="form-control" placeholder="10">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="settingPaynetMinCashUzs">Мин. наличными (сум)</label>
+              <input type="number" step="1000" id="settingPaynetMinCashUzs" class="form-control" placeholder="5000">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingPaynetTarget">Реквизиты для показа в Paynet (необязательно)</label>
+            <input type="text" id="settingPaynetTarget" class="form-control" placeholder="Номер телефона или карты (пусто = основная карта)">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingPaynetCards">Запасные карты (опционально, через запятую)</label>
+            <input type="text" id="settingPaynetCards" class="form-control" placeholder="8600..., 9860... — если 2+ карты в @CardXabarBot">
+          </div>
+
+          <button type="button" class="cta-secondary-btn" onclick="saveAdminSettings()">
+            <span>Сохранить настройки Paynet</span>
+          </button>
+
+          <div class="admin-divider-title" style="margin-top:16px;">Ручное начисление / списание баланса</div>
+          <div class="admin-fields-row">
+            <div class="form-group">
+              <label class="form-label" for="adminBalIdentifier">@username или TG ID</label>
+              <input type="text" id="adminBalIdentifier" class="form-control" placeholder="@username или 6533...">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="adminBalDelta">Сумма (+ или -)</label>
+              <input type="number" id="adminBalDelta" class="form-control" placeholder="50000">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="adminBalNote">Комментарий клиенту (необязательно)</label>
+            <input type="text" id="adminBalNote" class="form-control" placeholder="Зачислено по чеку Paynet">
+          </div>
+          <button type="button" class="cta-secondary-btn" id="adminAdjustBalBtn" onclick="submitAdminUserBalance()">
+            <span>Обновить баланс пользователя</span>
+          </button>
+
+          <div class="admin-divider-title" style="margin-top:16px;">Последние заявки Paynet</div>
+          <div id="adminTopupsList" class="admin-orders-list"></div>
+
+          <div class="admin-divider-title" style="margin-top:16px;">Балансы пользователей</div>
+          <div id="adminUsersBalanceList" class="cx-logs-box"></div>
+        </div>
+
+        <!-- Fragment Integration Form -->
+        <div class="glass-card admin-settings-card" style="margin-top: 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;">Автовыдача Fragment</h3>
+            <span id="fragmentStatusBadge" class="status-badge-clean pending">Не авторизован</span>
+          </div>
+          <p class="field-help" style="margin-bottom: 14px;">Прямая отправка Stars по официальному протоколу Fragment API</p>
+
+          <div class="form-group">
+            <label class="form-label" for="settingFragmentEnabled">Статус автовыдачи</label>
+            <select id="settingFragmentEnabled" class="form-control">
+              <option value="true">Включено (автоматическая доставка)</option>
+              <option value="false">Отключено (ручная выдача)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingFragmentPhone">Номер телефона Telegram</label>
+            <input type="text" id="settingFragmentPhone" class="form-control" placeholder="+998901234567">
+            <span class="field-help">Номер аккаунта, на который придёт запрос авторизации</span>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+              <label class="form-label" for="settingFragmentMnemonics" style="margin:0;">Seed-фраза кошелька TON (24 слова)</label>
+              <button type="button" id="genWalletBtn" onclick="generateWalletInApp()" class="admin-chip-btn">
+                ⚡ Сгенерировать 24 слова
+              </button>
+            </div>
+            <textarea id="settingFragmentMnemonics" class="form-control" rows="3" style="font-family: monospace; font-size: 13px;" placeholder="24 слова через пробел"></textarea>
+            <span class="field-help" id="fragmentWalletAddrHint">Стандарт V5R1 (W5). Нажмите «Сгенерировать 24 слова» — адрес W5 появится здесь.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="settingFragmentApiKey">API Ключ Fragment (необязательно)</label>
+            <input type="text" id="settingFragmentApiKey" class="form-control" placeholder="Например: 6c3a1b4e-...">
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+            <button class="cta-secondary-btn" id="saveFragmentBtn" onclick="saveAdminSettings()">
+              <span>Сохранить настройки</span>
+            </button>
+            <button type="button" class="cta-secondary-btn" id="copyTonMnemonicBtn" onclick="copyTonMnemonicEnv()" style="display:none;">
+              <span>📋 Скопировать TON_MNEMONIC для Render</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Sheet Modal: Checkout -->
+    <div class="sheet-backdrop" id="checkoutModal">
+      <div class="sheet-surface">
+        <div class="sheet-drag-handle"></div>
+
+        <div class="sheet-header">
+          <h3 class="sheet-title">Оплата перевода</h3>
+          <button class="sheet-close-btn" onclick="closeCheckout()" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <!-- Order Spec -->
+          <div class="order-spec-card">
+            <div class="spec-row">
+              <span class="spec-label">Товар</span>
+              <span class="spec-val" id="modalItemDesc">500 Stars</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-label">Получатель</span>
+              <span class="spec-val text-accent" id="modalRecipient">@username</span>
+            </div>
+            <div class="spec-row divider">
+              <span class="spec-label">Точная сумма к оплате</span>
+              <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="copyOrderPrice()">
+                <span class="spec-total" id="modalPrice">110 000 сум</span>
+                <button type="button" class="copy-action-btn" style="padding:4px 8px; font-size:0.7rem;">Копировать</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Balance Payment Box -->
+          <div id="balanceCheckoutBox" style="display:none;">
+            <div id="balanceCheckoutFull" class="balance-checkout-card" style="display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.78rem;">
+                <span style="color:#d1fae5; font-weight:600;">Ваш баланс в боте</span>
+                <strong id="balanceCheckoutAvailFull" style="color:var(--ok);">0 сум</strong>
+              </div>
+              <button type="button" class="pay-with-balance-btn" id="payWithBalanceBtn" onclick="submitBalanceOrderPayment()">
+                <span>⚡ Оплатить с баланса (моментально)</span>
+              </button>
+              <div class="checkout-or-divider">или оплатите картой</div>
+            </div>
+
+            <div id="balanceCheckoutPartial" class="balance-checkout-card" style="display:none;">
+              <label class="checkbox-row" style="margin:0;">
+                <input type="checkbox" id="usePartialBalanceCheck" onchange="togglePartialBalance()">
+                <span id="balancePartialLabel">Списать с баланса 0 сум и доплатить остаток картой</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Exact Amount Auto-Confirm Alert -->
+          <div id="autoPayNotice" class="auto-pay-banner" style="display:none;">
+            <div class="auto-pay-title">⚡ Мгновенное автоподтверждение</div>
+            <div class="auto-pay-text">
+              Переведите <b>РОВНО <span id="autoPayExactSum">0 сум</span></b> (до 1 сума). Система увидит зачисление и автоматически отправит заказ за 5–10 секунд!
+            </div>
+          </div>
+
+          <!-- Requisites Card -->
+          <div class="requisites-card">
+            <div class="req-header">
+              <div class="card-chip-vector">
+                <svg width="24" height="18" viewBox="0 0 28 20" fill="none">
+                  <rect width="28" height="20" rx="3" fill="#18181b" stroke="rgba(255,255,255,0.1)"/>
+                  <rect x="2" y="3" width="7" height="14" rx="1.5" fill="#27272a"/>
+                  <line x1="9" y1="7" x2="26" y2="7" stroke="#3f3f46" stroke-width="1.5"/>
+                  <line x1="9" y1="13" x2="26" y2="13" stroke="#3f3f46" stroke-width="1.5"/>
+                </svg>
+              </div>
+              <span class="req-type-label">Карта для оплаты</span>
+            </div>
+
+            <div class="card-display" onclick="copyCardNumber()">
+              <span class="card-digits" id="modalCardNumber">Карта ещё не указана</span>
+              <button class="copy-action-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Копировать
+              </button>
+            </div>
+
+            <div class="bank-annotation" id="modalCardHolder">Uzcard / Humo (любой банк Узбекистана)</div>
+          </div>
+
+          <!-- Comment input -->
+          <div class="form-group">
+            <label class="form-label" for="senderCommentInput">ФИО отправителя или последние 4 цифры карты</label>
+            <input 
+              type="text" 
+              id="senderCommentInput" 
+              class="form-control" 
+              placeholder="Например: Алишер И. или *0000"
+              autocomplete="off"
+            >
+          </div>
+
+          <!-- Quick instructions -->
+          <div class="instruction-list">
+            <div class="inst-step">
+              <span class="step-num">1</span>
+              <span>Скопируйте карту и точную сумму, переведите в Click, Payme или Uzum</span>
+            </div>
+            <div class="inst-step">
+              <span class="step-num">2</span>
+              <span>Нажмите «Я оплатил» или просто подождите пару секунд в этом окне</span>
+            </div>
+          </div>
+
+          <button class="submit-payment-btn" id="confirmPayBtn" onclick="submitPayment()">
+            <span>Я оплатил</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+
+          <button type="button" class="checkout-paynet-link-btn" id="checkoutPaynetAltBtn" onclick="switchCheckoutToPaynet()" style="display:none;">
+            💵 Нет карты? Пополнить баланс наличными через Paynet
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Modal: Success -->
+    <div class="sheet-backdrop" id="successModal">
+      <div class="sheet-surface success-sheet">
+        <div class="success-check-badge">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+
+        <h3 class="success-title" id="successTitle">Заказ передан на проверку</h3>
+        <p class="success-description" id="successDescription">Номер заказа <span class="order-mono-id" id="successOrderId">#NS-123456</span>. Оплата проверяется автоматически.</p>
+
+        <div class="success-spec-table">
+          <div class="s-row">
+            <span>Товар:</span>
+            <strong id="successItem">500 Stars</strong>
+          </div>
+          <div class="s-row">
+            <span>Получатель:</span>
+            <strong id="successRecipient">@username</strong>
+          </div>
+          <div class="s-row">
+            <span>К оплате:</span>
+            <strong class="text-accent" id="successPrice">110 000 сум</strong>
+          </div>
+        </div>
+
+        <p class="notification-notice" id="successNotice">Уведомление о зачислении придёт в чат Telegram-бота.</p>
+
+        <button class="cta-primary-btn" onclick="closeSuccessModal()">
+          <span>Перейти к заказам</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Modal: Paynet Cash Top-up (Balance) -->
+    <div class="sheet-backdrop" id="paynetModal">
+      <div class="sheet-surface">
+        <div class="sheet-drag-handle"></div>
+
+        <div class="sheet-header">
+          <h3 class="sheet-title">Пополнение · Paynet (наличные)</h3>
+          <button class="sheet-close-btn" onclick="closePaynetModal()" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <div class="paynet-only-banner">
+            <b>Только для наличных через банкомат Paynet.</b><br>
+            Если платите банковской картой Uzcard/Humo — баланс пополнять не нужно, покупайте товары сразу без комиссии.
+          </div>
+
+          <div class="paynet-cur-bal-row">
+            <span>Текущий баланс в боте</span>
+            <span class="paynet-cur-bal-val" id="paynetModalCurBalance">0 сум</span>
+          </div>
+
+          <!-- View 1: Create Cash Topup -->
+          <div id="paynetCreateView">
+            <div class="form-group">
+              <label class="form-label" for="paynetCashInput">Сколько внесёте купюрами в терминал (шаг 1 000 сум)</label>
+              <input
+                type="number"
+                id="paynetCashInput"
+                class="form-control"
+                style="font-family:var(--font-display); font-size:1.05rem; font-weight:700;"
+                inputmode="numeric"
+                value="20000"
+                min="5000"
+                step="1000"
+                oninput="updatePaynetPreview()"
+              >
+            </div>
+
+            <div class="presets-row" style="margin-bottom:12px;">
+              <button type="button" class="ton-preset-pill paynet-preset-pill" onclick="setPaynetCash(12000)">12 000</button>
+              <button type="button" class="ton-preset-pill paynet-preset-pill" onclick="setPaynetCash(15000)">15 000</button>
+              <button type="button" class="ton-preset-pill paynet-preset-pill active" onclick="setPaynetCash(20000)">20 000</button>
+              <button type="button" class="ton-preset-pill paynet-preset-pill" onclick="setPaynetCash(50000)">50 000</button>
+              <button type="button" class="ton-preset-pill paynet-preset-pill" onclick="setPaynetCash(100000)">100 000</button>
+            </div>
+
+            <div class="order-spec-card" style="margin-bottom:12px;">
+              <div class="spec-row">
+                <span class="spec-label">Внесёте наличными</span>
+                <span class="spec-val" id="paynetPrevCash">20 000 сум</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Комиссия Paynet (<span id="paynetPrevFeePctLabel">3</span>%)</span>
+                <span class="spec-val" id="paynetPrevFee">-600 сум</span>
+              </div>
+              <div class="spec-row divider">
+                <span class="spec-label">Дойдёт на ваш баланс</span>
+                <span class="spec-total" style="color:var(--ok);" id="paynetPrevNet">19 400 сум</span>
+              </div>
+            </div>
+
+            <div id="paynetBusyAlert" class="paynet-busy-box" style="display:none;">
+              <div id="paynetBusyText">Эта сумма сейчас занята.</div>
+              <div id="paynetBusySuggestions" class="paynet-busy-pills"></div>
+            </div>
+
+            <button type="button" class="cta-primary-btn" id="paynetCreateBtn" onclick="submitCreatePaynetTopup()">
+              <span>Получить карту (таймер 10 мин)</span>
+            </button>
+          </div>
+
+          <!-- View 2: Active Topup with 10-Min Timer -->
+          <div id="paynetActiveView" style="display:none;">
+            <div class="paynet-timer-banner" id="paynetTimerBanner">
+              <span id="paynetTimerLabel">⏳ Реквизиты действуют</span>
+              <span class="paynet-timer-clock" id="paynetTimerCountdown">10:00</span>
+            </div>
+
+            <div class="order-spec-card">
+              <div class="spec-row">
+                <span class="spec-label">Внести в терминал ровно</span>
+                <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="copyPaynetCash()">
+                  <span class="spec-total" id="paynetActiveCash">20 000 сум</span>
+                  <button type="button" class="copy-action-btn" style="padding:4px 8px; font-size:0.7rem;">Копировать</button>
+                </div>
+              </div>
+              <div class="spec-row divider">
+                <span class="spec-label">Поступит на баланс (-3%)</span>
+                <span class="spec-val" style="color:var(--ok);" id="paynetActiveExpected">19 400 сум</span>
+              </div>
+            </div>
+
+            <div class="requisites-card">
+              <div class="req-header">
+                <span class="req-type-label">Реквизиты для ввода в банкомате Paynet</span>
+              </div>
+              <div class="card-display" onclick="copyPaynetTarget()">
+                <span class="card-digits" id="paynetActiveTarget">Карта не указана</span>
+                <button type="button" class="copy-action-btn">Копировать</button>
+              </div>
+              <div class="bank-annotation">Вносите ровно указанную сумму: по ней бот автоматически узнает ваш платёж (чек отправлять не нужно)</div>
+            </div>
+
+            <div class="auto-pay-banner" style="margin-bottom:12px;">
+              <div class="auto-pay-title">🔄 Автопроверка включена</div>
+              <div class="auto-pay-text">Как только зачисление дойдёт на карту, баланс сразу обновится!</div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button type="button" class="submit-payment-btn" id="paynetMarkPaidBtn" onclick="markPaynetPaid()">
+                <span>Я уже внёс наличные</span>
+              </button>
+              <button type="button" class="cta-secondary-btn" id="paynetCancelBtn" onclick="cancelActivePaynetTopup()">
+                <span>Отменить заявку</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- View 3: Topup Credited Success -->
+          <div id="paynetSuccessView" style="display:none; text-align:center; padding:8px 0;">
+            <div class="success-check-badge" style="margin:0 auto 12px;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <h3 class="success-title">Баланс пополнен!</h3>
+            <p class="success-description">Средства уже на вашем счёте. Можете оплачивать Stars и Premium в 1 клик.</p>
+            <div class="success-spec-table">
+              <div class="s-row">
+                <span>Зачислено:</span>
+                <strong style="color:var(--ok);" id="paynetSuccessCredited">+19 400 сум</strong>
+              </div>
+              <div class="s-row">
+                <span>Ваш баланс:</span>
+                <strong class="text-accent" id="paynetSuccessTotalBal">19 400 сум</strong>
+              </div>
+            </div>
+            <button type="button" class="cta-primary-btn" style="margin-top:12px;" onclick="closePaynetModal()">
+              <span>Перейти к покупкам</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-safe-spacer"></div>
+  </div>
+
+  <div class="toast-notification" id="toast"></div>
+
+  <script src="src/utils/api.js?v=1"></script>
+  <script src="src/utils/helpers.js?v=1"></script>
+  <script src="src/app.js?v=1"></script>
+</body>
+</html>
