@@ -2529,7 +2529,7 @@ async function launchTelegramBotWithRetry(maxAttempts = 6) {
       if (WEBAPP_URL && WEBAPP_URL.startsWith('https://')) {
         try {
           await bot.telegram.setChatMenuButton({
-            menu_button: {
+            menuButton: {
               type: 'web_app',
               text: '⭐ AbekStars',
               web_app: { url: WEBAPP_URL }
