@@ -1743,6 +1743,11 @@ html, body {
   background: rgba(244, 63, 94, 0.06);
 }
 
+.recipient-preview-card.state-soft-warn {
+  border-color: rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.07);
+}
+
 .recipient-avatar-wrap {
   width: 36px;
   height: 36px;
@@ -1800,6 +1805,10 @@ html, body {
 
 .recipient-preview-sub.warn {
   color: var(--error);
+}
+
+.recipient-preview-sub.soft-warn {
+  color: var(--state-pending);
 }
 
 /* Repeat Order Button in History */

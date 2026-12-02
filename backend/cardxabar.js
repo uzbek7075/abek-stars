@@ -550,6 +550,72 @@ class CardXabarServiceImpl {
     }
   }
 
+  async resolveUsername(rawUsername) {
+    const clean = String(rawUsername || '').replace(/^@+/, '').trim();
+    if (!clean || !this.client || !this.connected) return null;
+    try {
+      const res = await Promise.race([
+        this.client.invoke(new Api.contacts.ResolveUsername({ username: clean })),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('MTProto resolve timeout')), 4500))
+      ]);
+
+      if (res?.peer?.className === 'PeerUser' || (Array.isArray(res?.users) && res.users.length > 0)) {
+        const u = res.users.find(x => String(x.id) === String(res.peer?.userId)) || res.users[0];
+        if (!u) return null;
+        const username = '@' + (u.username || clean);
+        const displayName = [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || username;
+        if (u.bot) {
+          return {
+            valid: false,
+            status: 'is_bot',
+            username,
+            displayName,
+            avatarUrl: null,
+            source: 'mtproto',
+            reason: 'Это бот — звёзды и Premium дарятся личному аккаунту'
+          };
+        }
+        return {
+          valid: true,
+          status: 'ok',
+          username,
+          displayName,
+          avatarUrl: null,
+          source: 'mtproto'
+        };
+      }
+
+      if (res?.peer?.className === 'PeerChannel' || res?.peer?.className === 'PeerChat' || (Array.isArray(res?.chats) && res.chats.length > 0)) {
+        const ch = res.chats?.[0];
+        return {
+          valid: false,
+          status: 'channel_or_group',
+          username: '@' + (ch?.username || clean),
+          displayName: ch?.title || '@' + clean,
+          avatarUrl: null,
+          source: 'mtproto',
+          reason: 'Это канал или группа — укажите личный @username'
+        };
+      }
+
+      return null;
+    } catch (err) {
+      const msg = String(err?.errorMessage || err?.message || '');
+      if (/USERNAME_NOT_OCCUPIED|USERNAME_INVALID|USERNAME_PURCHASE_AVAILABLE/i.test(msg)) {
+        return {
+          valid: false,
+          status: 'not_found',
+          username: '@' + clean,
+          displayName: '@' + clean,
+          avatarUrl: null,
+          source: 'mtproto',
+          reason: 'Аккаунт с таким @username не найден в Telegram'
+        };
+      }
+      return null;
+    }
+  }
+
   async disconnect() {
     await this.cleanupAuthClient();
     await this.stopListenerOnly();

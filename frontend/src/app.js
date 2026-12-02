@@ -286,6 +286,11 @@ async function fetchRecipientPreview(rawVal) {
       if ((!data.displayName || data.displayName === '@' + clean) && selfUser.first_name) {
         data.displayName = [selfUser.first_name, selfUser.last_name].filter(Boolean).join(' ');
       }
+      if (data.status === 'unverified') {
+        data.status = 'ok';
+        data.warning = false;
+        delete data.reason;
+      }
     }
 
     lastRecipientPreview = data;
@@ -340,7 +345,17 @@ function renderRecipientPreview(data) {
        </div>`
     : `<div class="recipient-avatar-fallback">${initials}</div>`;
 
-  if (data.valid) {
+  if (data.valid && data.warning) {
+    box.className = 'recipient-preview-card state-soft-warn';
+    box.innerHTML = `
+      ${avatarHtml}
+      <div class="recipient-preview-info">
+        <div class="recipient-preview-name">${escapeHtmlSafe(data.displayName || data.username)}</div>
+        <div class="recipient-preview-sub soft-warn">${escapeHtmlSafe(data.reason || 'Проверьте @username')}</div>
+      </div>
+      <span class="status-badge-clean pending">Проверьте</span>
+    `;
+  } else if (data.valid) {
     box.className = 'recipient-preview-card state-ok';
     box.innerHTML = `
       ${avatarHtml}

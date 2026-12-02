@@ -355,34 +355,22 @@ function decodeHtmlEntities(str) {
     .trim();
 }
 
-/**
- * Получает имя, аватар и тип публичного @username через t.me с кэшированием.
- */
-async function fetchTelegramRecipientPreview(rawUsername) {
-  const clean = String(rawUsername || '').replace(/^@+/, '').trim();
-  if (!/^[a-zA-Z0-9_]{4,32}$/.test(clean)) {
-    return {
-      valid: false,
-      status: 'invalid_format',
-      username: clean ? '@' + clean : '',
-      reason: 'Username должен содержать от 4 символов (латиница, цифры, _)'
-    };
-  }
-
-  const cacheKey = clean.toLowerCase();
-  const cached = recipientPreviewCache.get(cacheKey);
-  if (cached && (Date.now() - cached.ts) < RECIPIENT_CACHE_TTL_MS) {
-    return cached.data;
-  }
-
+async function fetchWebAvatarOrPreview(clean, timeoutMs = 4500) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`https://t.me/${encodeURIComponent(clean)}`, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NateStarsPreview/1.0)' },
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9'
+      },
       signal: controller.signal
     });
+    if (!res.ok) return null;
     const html = await res.text();
+    if (!html || (!html.includes('tgme_page') && !html.includes('og:title'))) {
+      return null;
+    }
 
     const meta = (prop) => {
       const m = html.match(new RegExp(`<meta\\s+property=["']${prop}["']\\s+content=["']([^"']*)["']`, 'i'));
@@ -400,50 +388,57 @@ async function fetchTelegramRecipientPreview(rawUsername) {
     const hasPhoto = /tgme_page_photo_image/i.test(html) && ogImage && !ogImage.includes('telegram.org/img/t_logo');
     const displayName = pageTitle || ogTitle || '@' + clean;
 
-    let result;
-    if (!extra) {
-      result = {
-        valid: false,
-        status: 'not_found',
-        username: '@' + clean,
-        displayName: '@' + clean,
-        avatarUrl: null,
-        reason: 'Аккаунт с таким @username не найден'
-      };
-    } else if (/subscribers|members|подписчик|участник/i.test(extra)) {
-      result = {
-        valid: false,
-        status: 'channel_or_group',
-        username: '@' + clean,
-        displayName,
-        avatarUrl: hasPhoto ? ogImage : null,
-        reason: 'Это канал или группа — укажите личный @username'
-      };
-    } else if (/^start bot$/i.test(actionBtn)) {
-      result = {
-        valid: false,
-        status: 'is_bot',
-        username: '@' + clean,
-        displayName,
-        avatarUrl: hasPhoto ? ogImage : null,
-        reason: 'Это бот — звёзды и Premium дарятся личному аккаунту'
-      };
-    } else {
-      result = {
-        valid: true,
-        status: 'ok',
-        username: extra.startsWith('@') ? extra : '@' + clean,
-        displayName,
-        avatarUrl: hasPhoto ? ogImage : null
-      };
-    }
+    return { extra, pageTitle, actionBtn, ogTitle, ogImage, hasPhoto, displayName };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
+/**
+ * Получает имя, аватар и тип @username через MTProto (если подключён CardXabar) и t.me с умным фолбэком.
+ */
+async function fetchTelegramRecipientPreview(rawUsername) {
+  const clean = String(rawUsername || '').replace(/^@+/, '').trim();
+  if (!/^[a-zA-Z0-9_]{4,32}$/.test(clean)) {
+    return {
+      valid: false,
+      status: 'invalid_format',
+      username: clean ? '@' + clean : '',
+      reason: 'Username должен содержать от 4 символов (латиница, цифры, _)'
+    };
+  }
+
+  const cacheKey = clean.toLowerCase();
+  const cached = recipientPreviewCache.get(cacheKey);
+  if (cached && (Date.now() - cached.ts) < (cached.ttlMs || RECIPIENT_CACHE_TTL_MS)) {
+    return cached.data;
+  }
+
+  const savePreviewCache = (result, ttlMs = RECIPIENT_CACHE_TTL_MS) => {
     if (recipientPreviewCache.size > 500) {
       recipientPreviewCache.clear();
     }
-    recipientPreviewCache.set(cacheKey, { ts: Date.now(), data: result });
+    recipientPreviewCache.set(cacheKey, { ts: Date.now(), ttlMs, data: result });
     return result;
-  } catch (err) {
+  };
+
+  // 1. Самая точная проверка — прямой резолв через Telegram MTProto (если клиент авторизован)
+  try {
+    const mt = await CardXabarService.resolveUsername(clean);
+    if (mt) {
+      if (mt.valid && !mt.avatarUrl) {
+        const web = await fetchWebAvatarOrPreview(clean, 1800);
+        if (web && web.hasPhoto) mt.avatarUrl = web.ogImage;
+      }
+      return savePreviewCache(mt, RECIPIENT_CACHE_TTL_MS);
+    }
+  } catch (e) {}
+
+  // 2. Фолбэк через публичную веб-визитку t.me
+  const web = await fetchWebAvatarOrPreview(clean, 4500);
+  if (!web) {
     return {
       valid: true,
       status: 'lookup_unavailable',
@@ -451,9 +446,52 @@ async function fetchTelegramRecipientPreview(rawUsername) {
       displayName: '@' + clean,
       avatarUrl: null
     };
-  } finally {
-    clearTimeout(timeout);
   }
+
+  const { extra, pageTitle, actionBtn, ogTitle, ogImage, hasPhoto, displayName } = web;
+  if (/subscribers|members|подписчик|участник/i.test(extra)) {
+    return savePreviewCache({
+      valid: false,
+      status: 'channel_or_group',
+      username: '@' + clean,
+      displayName,
+      avatarUrl: hasPhoto ? ogImage : null,
+      reason: 'Это канал или группа — укажите личный @username'
+    }, RECIPIENT_CACHE_TTL_MS);
+  }
+
+  if (/^start bot$/i.test(actionBtn)) {
+    return savePreviewCache({
+      valid: false,
+      status: 'is_bot',
+      username: '@' + clean,
+      displayName,
+      avatarUrl: hasPhoto ? ogImage : null,
+      reason: 'Это бот — звёзды и Premium дарятся личному аккаунту'
+    }, RECIPIENT_CACHE_TTL_MS);
+  }
+
+  const isGenericContactCard = !ogTitle || /^Telegram:\s*(Contact|View)\s*@/i.test(ogTitle);
+  if (extra || (pageTitle && !isGenericContactCard)) {
+    return savePreviewCache({
+      valid: true,
+      status: 'ok',
+      username: extra.startsWith('@') ? extra : '@' + clean,
+      displayName,
+      avatarUrl: hasPhoto ? ogImage : null
+    }, RECIPIENT_CACHE_TTL_MS);
+  }
+
+  // Когда t.me не отдал карточку (скрыта приватностью или лимит Render) — предупреждаем, но НЕ блокируем покупку
+  return savePreviewCache({
+    valid: true,
+    warning: true,
+    status: 'unverified',
+    username: '@' + clean,
+    displayName: '@' + clean,
+    avatarUrl: null,
+    reason: 'Профиль не отобразился в веб-поиске — проверьте @username перед оплатой'
+  }, 15 * 1000);
 }
 
 /**
