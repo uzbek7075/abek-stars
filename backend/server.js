@@ -279,7 +279,7 @@ async function fulfillOrder(orderId, { confirmedBy = 'Admin', source = 'manual',
     }
 
     const header = source === 'cardxabar'
-      ? `⚡ <b>АВТООПЛАТА CARDXABAR (#${escapeHtml(order.id)})</b>`
+      ? `⚡ <b>АВТООПЛАТА HUMO (#${escapeHtml(order.id)})</b>`
       : source === 'balance'
         ? `💼 <b>ОПЛАТА С БАЛАНСА (#${escapeHtml(order.id)})</b>`
         : source === 'retry'
@@ -727,9 +727,9 @@ async function confirmAndCreditPaynetTopup(topupId, { creditedUzs, confirmedBy =
 async function handleCardXabarPayment({ amount, cardLast4, msgId, msgDateMs }) {
   const order = dao.findOrderForCardXabarPayment(amount, msgDateMs, cardLast4);
   if (order) {
-    console.log(`🎯 [CardXabar] Совпадение! +${amount} UZS -> Заказ #${order.id} (${order.recipient_username})`);
+    console.log(`🎯 [HUMO] Совпадение! +${amount} UZS -> Заказ #${order.id} (${order.recipient_username})`);
     const res = await fulfillOrder(order.id, {
-      confirmedBy: 'CardXabar Auto',
+      confirmedBy: 'HUMO Auto',
       source: 'cardxabar',
       cardXabarInfo: { amount, cardLast4, msgId }
     });
@@ -738,17 +738,17 @@ async function handleCardXabarPayment({ amount, cardLast4, msgId, msgDateMs }) {
 
   const topup = dao.findTopupForCardXabarPayment(amount, msgDateMs, cardLast4);
   if (topup) {
-    console.log(`💵 [CardXabar] Совпадение Paynet! +${amount} UZS -> Пополнение #${topup.id} (${topup.buyer_username})`);
+    console.log(`💵 [HUMO] Совпадение Paynet! +${amount} UZS -> Пополнение #${topup.id} (${topup.buyer_username})`);
     const res = await confirmAndCreditPaynetTopup(topup.id, {
       creditedUzs: amount,
-      confirmedBy: 'CardXabar Auto',
+      confirmedBy: 'HUMO Auto',
       source: 'cardxabar',
       cardXabarInfo: { amount, cardLast4, msgId }
     });
     return { matched: true, orderId: topup.id, type: 'paynet_topup', res };
   }
 
-  console.log(`ℹ️ [CardXabar] Пополнение +${amount} UZS (***${cardLast4}) — подходящих активных заказов или Paynet-заявок нет.`);
+  console.log(`ℹ️ [HUMO] Пополнение +${amount} UZS (***${cardLast4}) — подходящих активных заказов или Paynet-заявок нет.`);
   return { matched: false };
 }
 
@@ -756,7 +756,7 @@ async function notifyAdminSessionBackup(sessionString, apiId, apiHash) {
   if (!sessionString) return;
   const admins = getAdminIds();
   const msg =
-    `🔐 <b>CardXabar подключён к AbekStars!</b>\n\n` +
+    `🔐 <b>HUMO Card (@HUMOcardbot) подключён к AbekStars!</b>\n\n` +
     `Автоподтверждение платежей по карте запущено и уже работает.\n\n` +
     `<b>Важно для Render:</b> Чтобы сессия не сбрасывалась при обновлениях сервера, сохраните эти 3 переменные в <i>Render → Environment</i>:\n` +
     `• <code>TG_API_ID</code> = <code>${escapeHtml(apiId)}</code>\n` +
@@ -1358,7 +1358,7 @@ app.post('/api/topups/:id/paid', auth, async (req, res) => {
         `• <b>Внесено купюрами:</b> <code>${formatUzs(updated.cash_amount_uzs)}</code>\n` +
         `• <b>Ожидается на карту (-${updated.fee_pct}%):</b> <code>${formatUzs(updated.expected_card_uzs)}</code>\n` +
         `• <b>Реквизиты:</b> <code>${escapeHtml(updated.paynet_target || updated.card_number)}</code>\n` +
-        (recentCx ? `\n<i>Последние чеки CardXabar:</i>\n${recentCx}` : '\n<i>Ожидает зачисления / проверки</i>');
+        (recentCx ? `\n<i>Последние чеки HUMO:</i>\n${recentCx}` : '\n<i>Ожидает зачисления / проверки</i>');
 
       await sendToAdminAndGroup(msg, {
         reply_markup: {
@@ -1804,7 +1804,7 @@ bot.command('admin', async (ctx) => {
     `• Premium 12 мес: <b>${formatUzs(prem12)}</b>\n` +
     `• Карта для оплаты: <code>${escapeHtml(card)}</code>\n` +
     `• Уведомления: <code>${escapeHtml(group)}</code>\n\n` +
-    `<i>Менять цены, карту, кошелёк W5 и CardXabar удобно прямо внутри Mini App во вкладке «Админ»!</i>`;
+    `<i>Менять цены, карту, кошелёк W5 и автооплату HUMO удобно прямо внутри Mini App во вкладке «Админ»!</i>`;
 
   ctx.reply(text, {
     parse_mode: 'HTML',

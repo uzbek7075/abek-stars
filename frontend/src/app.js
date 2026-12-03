@@ -117,7 +117,7 @@ async function initApp() {
         const val = autoConfirmSel.value === 'true';
         await API.updateAdminSettings({ autoConfirmEnabled: val });
         Helpers.haptic('success');
-        Helpers.showToast(val ? 'Автооплата CardXabar включена' : 'Включено ручное подтверждение');
+        Helpers.showToast(val ? 'Автооплата HUMO включена' : 'Включено ручное подтверждение');
         await loadCatalog();
       } catch (e) {
         Helpers.showToast('Ошибка переключения: ' + e.message);
@@ -1466,7 +1466,7 @@ async function loadAdminInfo() {
   }
 }
 
-// ===== Управление CardXabar (@CardXabarBot) =====
+// ===== Управление HUMO Card (@HUMOcardbot) / CardXabar =====
 
 function stopCxQrPolling() {
   if (cxQrPollTimer) {
@@ -1485,7 +1485,7 @@ function startCxQrPolling() {
         stopCxQrPolling();
         if (cx.connected) {
           Helpers.haptic('success');
-          Helpers.showToast('✅ @CardXabarBot успешно подключён!');
+          Helpers.showToast('✅ @HUMOcardbot успешно подключён!');
           await loadCatalog();
         }
       }
@@ -1535,8 +1535,11 @@ function renderCardXabarStatus(cx) {
 
   if (accLabel) accLabel.textContent = cx.userLabel || 'Telegram активен';
   if (botResolved) {
-    botResolved.textContent = cx.cardXabarResolved ? '@CardXabarBot найден' : 'Ожидаем @CardXabarBot';
-    botResolved.className = cx.cardXabarResolved ? 'status-badge-clean confirmed' : 'status-badge-clean pending';
+    const resolvedOk = Boolean(cx.humoResolved || cx.cardXabarResolved);
+    botResolved.textContent = cx.humoResolved
+      ? '@HUMOcardbot найден'
+      : (cx.cardXabarResolved ? 'Бот чеков найден' : 'Ожидаем @HUMOcardbot');
+    botResolved.className = resolvedOk ? 'status-badge-clean confirmed' : 'status-badge-clean pending';
   }
 
   if (codeBox) codeBox.style.display = cx.authStep === 'waiting_code' ? 'block' : 'none';
@@ -1563,7 +1566,7 @@ function renderCardXabarStatus(cx) {
     if (logs.length === 0) {
       logsBox.innerHTML = '';
     } else {
-      logsBox.innerHTML = `<div class="order-field-label" style="margin-bottom:2px;">Последние чеки CardXabar</div>` +
+      logsBox.innerHTML = `<div class="order-field-label" style="margin-bottom:2px;">Последние чеки HUMO Card</div>` +
         logs.map(l => `
           <div class="cx-log-row">
             <span>+${Helpers.formatUzs(l.amount)} (***${l.card_last4 || '----'})</span>
@@ -1621,7 +1624,7 @@ async function submitCardXabarCode() {
       Helpers.showToast(res.message || 'Введите облачный пароль 2FA');
     } else {
       Helpers.haptic('success');
-      Helpers.showToast('✅ @CardXabarBot подключён!');
+      Helpers.showToast('✅ @HUMOcardbot подключён!');
       await loadCatalog();
     }
     const st = await API.getCardXabarStatus();
@@ -1671,7 +1674,7 @@ async function submitCardXabarPassword() {
   try {
     await API.cardXabarAuthPassword(pwd);
     Helpers.haptic('success');
-    Helpers.showToast('✅ @CardXabarBot подключён!');
+    Helpers.showToast('✅ @HUMOcardbot подключён!');
     stopCxQrPolling();
     const st = await API.getCardXabarStatus();
     renderCardXabarStatus(st);

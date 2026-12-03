@@ -1,7 +1,7 @@
 /**
- * AbekStars — CardXabar Cloud Automation Listener
+ * AbekStars — HUMO Card & CardXabar Cloud Automation Listener
  * Подключается к Telegram-аккаунту через GramJS (MTProto),
- * слушает входящие чеки о пополнении от @CardXabarBot
+ * слушает входящие чеки о пополнении от @HUMOcardbot (HUMO Card) и @CardXabarBot
  * и автоматически подтверждает заказы по точной сумме («копейкам»).
  */
 
@@ -12,17 +12,59 @@ const { computeCheck } = require('telegram/Password');
 const QRCode = require('qrcode');
 const { dao } = require('./database');
 
-const CARDXABAR_USERNAME = 'CardXabarBot';
+const HUMO_BOT_USERNAME = 'HUMOcardbot';
+const RECEIPT_BOT_USERNAMES = ['HUMOcardbot', 'CardXabarBot'];
 
 /**
- * Парсит уведомление @CardXabarBot.
- * Пример реального чека:
+ * Разбирает число в форматах HUMO ("19.000,00", "1.250.500,37", "19.000")
+ * и CardXabar ("1 000.00", "1 000", "50000").
+ */
+function parseUzsNumber(rawStr) {
+  if (!rawStr) return null;
+  let cleaned = String(rawStr).replace(/[\s\u00A0\u202F]+/g, '').replace(/[^0-9.,]/g, '');
+  if (!cleaned) return null;
+
+  if (/,\d{1,2}$/.test(cleaned)) {
+    // Десятичный разделитель — запятая в конце (напр. 19.000,00 или 1.250.000,50)
+    const lastComma = cleaned.lastIndexOf(',');
+    const intPart = cleaned.slice(0, lastComma).replace(/[.,]/g, '');
+    const fracPart = cleaned.slice(lastComma + 1);
+    cleaned = `${intPart}.${fracPart}`;
+  } else if (/\.\d{1,2}$/.test(cleaned) && !/\.\d{3}/.test(cleaned)) {
+    // Десятичный разделитель — точка в конце (напр. 1000.00 или 1,000.45)
+    const lastDot = cleaned.lastIndexOf('.');
+    const intPart = cleaned.slice(0, lastDot).replace(/[.,]/g, '');
+    const fracPart = cleaned.slice(lastDot + 1);
+    cleaned = `${intPart}.${fracPart}`;
+  } else if (/\.\d{1,2}$/.test(cleaned)) {
+    // Смешанный случай вида 19.000.25 -> последняя точка десятичная
+    const lastDot = cleaned.lastIndexOf('.');
+    const intPart = cleaned.slice(0, lastDot).replace(/[.,]/g, '');
+    const fracPart = cleaned.slice(lastDot + 1);
+    cleaned = `${intPart}.${fracPart}`;
+  } else {
+    // Разделители только тысячные (напр. 19.000 или 1,000,000)
+    cleaned = cleaned.replace(/[.,]/g, '');
+  }
+
+  const parsed = parseFloat(cleaned);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Парсит уведомление @HUMOcardbot и @CardXabarBot.
+ * Пример HUMO Card:
+ *   🎉 Пополнение
+ *   ➕ 19.000,00 UZS
+ *   📍 CLICK UZCARD P2P>Tos
+ *   💳 HUMOCARD *2577
+ *   🕒 18:58 03.12.2026
+ *   💰 19.860,00 UZS
+ *
+ * Пример CardXabar:
  *   🟢 Perevod na kartu
  *   ➕ 1 000.00 UZS
  *   💳 ***5841
- *   📍 UB VISA TO UZCARD, UZ
- *   🕒 25.11.26 18:23
- *   💵 1 020.47 UZS
  */
 function parseCardXabarMessage(rawText, targetCardLast4 = '') {
   if (!rawText || typeof rawText !== 'string') return null;
@@ -31,49 +73,62 @@ function parseCardXabarMessage(rawText, targetCardLast4 = '') {
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lines.length === 0) return null;
 
-  // Жёстко отсекаем расходы / списания
+  // Жёстко отсекаем расходы / списания (💸 Оплата, ➖ 20.140,00 UZS, 🔴 и др.)
   const lower = text.toLowerCase();
+  const firstLineLower = (lines[0] || '').toLowerCase();
   if (
     text.includes('🔴') ||
     text.includes('➖') ||
-    /(?:^|\n)\s*-\s*[\d\s.,]+\s*(?:uzs|сум)/i.test(text) ||
-    /(?:spisanie|oplata|pokupka|chiqim|perevod s karty|списание|покупка|оплата|перевод с карты)/i.test(lower)
+    text.includes('💸') ||
+    /(?:^|\n)\s*[-−–]\s*[\d\s.,]+\s*(?:uzs|сум|so['‘`]?m)/i.test(text) ||
+    /(?:spisanie|oplata|pokupka|chiqim|perevod s karty|списание|покупка|перевод с карты|kartadan|xarid|yechib)/i.test(lower) ||
+    /^(?:💸\s*)?(?:оплата|to['‘`]?lov|tolov)\b/i.test(firstLineLower)
   ) {
     return null;
   }
 
-  // Ищем строку пополнения, начинающуюся с ➕ или +
+  // 1. Ищем строку пополнения, начинающуюся с ➕ или +
   let amount = null;
   for (const line of lines) {
-    const m = line.match(/^(?:➕|\+)\s*([\d\s.,]+)\s*(?:UZS|сум|so['‘`]?m)/i);
+    const m = line.match(/^(?:➕|\+)\s*([\d\s.,]+)\s*(?:UZS|сум|so['‘`]?m)\b/i);
     if (m) {
-      let cleaned = m[1].replace(/\s+/g, '');
-      if (/,\d{2}$/.test(cleaned) && !cleaned.includes('.')) {
-        cleaned = cleaned.replace(',', '.');
-      } else {
-        cleaned = cleaned.replace(/,/g, '');
-      }
-      const parsed = parseFloat(cleaned);
-      if (Number.isFinite(parsed) && parsed > 0) {
+      const parsed = parseUzsNumber(m[1]);
+      if (parsed !== null) {
         amount = parsed;
         break;
       }
     }
   }
 
+  // 2. Фолбэк для HUMO, если ➕ пришёл как кастомный эмодзи и пропал в plain text:
+  //    заголовок явно «Пополнение / To'ldirish / Перевод на карту», берём сумму ДО баланса 💰/💵
+  if (amount === null && /(?:пополнение|зачисление|поступление|to['‘`]?ldirish|kirim|perevod na kartu)/i.test(lower)) {
+    for (const line of lines) {
+      if (/^[💰💵💳📍🕒]/u.test(line)) continue;
+      const m = line.match(/^([\d\s.,]+)\s*(?:UZS|сум|so['‘`]?m)\b/i);
+      if (m) {
+        const parsed = parseUzsNumber(m[1]);
+        if (parsed !== null) {
+          amount = parsed;
+          break;
+        }
+      }
+    }
+  }
+
   if (amount === null) return null;
 
-  // Извлекаем последние 4 цифры карты со строки 💳 ***5841
+  // Извлекаем последние 4 цифры карты со строки 💳 HUMOCARD *2577 или 💳 ***5841
   let cardLast4 = '';
   for (const line of lines) {
-    const cm = line.match(/💳[^0-9]*[*•xX]*\s*(\d{4})\b/);
+    const cm = line.match(/(?:💳|HUMOCARD|HUMO|UZCARD)[^0-9]*[*•xX]*\s*(\d{4})\b/i);
     if (cm) {
       cardLast4 = cm[1];
       break;
     }
   }
   if (!cardLast4) {
-    const fallbackCard = text.match(/\*{2,}\s*(\d{4})\b/);
+    const fallbackCard = text.match(/(?:\*{1,4}|•{1,4}|[xX]{2,4})\s*(\d{4})\b/);
     if (fallbackCard) cardLast4 = fallbackCard[1];
   }
 
@@ -105,6 +160,8 @@ class CardXabarServiceImpl {
     this.client = null;
     this.onPayment = null;
     this.cardXabarId = null;
+    this.humoResolved = false;
+    this.receiptBotIds = new Map();
     this.userLabel = '';
     this.listening = false;
     this.connected = false;
@@ -175,43 +232,53 @@ class CardXabarServiceImpl {
       this.connected = true;
       this.listenerStartedMs = Date.now();
 
-      // Резолвим @CardXabarBot
-      try {
-        const entity = await client.getEntity(CARDXABAR_USERNAME);
-        this.cardXabarId = String(entity.id);
-        console.log(`✅ [CardXabar] Бот @${CARDXABAR_USERNAME} найден (ID: ${this.cardXabarId})`);
-      } catch (e) {
-        console.warn(`⚠️ [CardXabar] Не удалось заранее найти @${CARDXABAR_USERNAME}:`, e.message);
+      // Резолвим @HUMOcardbot и @CardXabarBot
+      this.receiptBotIds.clear();
+      this.humoResolved = false;
+      this.cardXabarId = null;
+      for (const uname of RECEIPT_BOT_USERNAMES) {
+        try {
+          const entity = await client.getEntity(uname);
+          const idStr = String(entity.id);
+          const key = uname.toLowerCase();
+          this.receiptBotIds.set(key, idStr);
+          if (key === 'humocardbot') this.humoResolved = true;
+          console.log(`✅ [HUMO] Бот @${uname} найден (ID: ${idStr})`);
+        } catch (e) {
+          console.warn(`⚠️ [HUMO] Не удалось заранее найти @${uname}:`, e.message);
+        }
       }
+      this.cardXabarId = this.receiptBotIds.get('humocardbot') || this.receiptBotIds.get('cardxabarbot') || null;
 
       // Реактивный слушатель входящих сообщений
       client.addEventHandler(async (event) => {
         try {
           const msg = event.message;
           if (!msg || msg.out || !msg.message) return;
-          if (!this.isFromCardXabar(msg)) return;
+          const isAllowed = this.isFromCardXabar(msg) || await this.resolveAndCheckSender(msg);
+          if (!isAllowed) return;
           await this.handleCandidateMessage(msg);
         } catch (err) {
-          console.error('❌ [CardXabar] Ошибка обработчика события:', err.message);
+          console.error('❌ [HUMO] Ошибка обработчика события:', err.message);
         }
       }, new NewMessage({ incoming: true }));
 
       // Страховочный опрос каждые 45 сек на случай сетевого пропуска
       this.pollTimer = setInterval(() => {
         this.pollRecentCardXabarMessages().catch(err => {
-          console.warn('⚠️ [CardXabar Poll]:', err.message);
+          console.warn('⚠️ [HUMO Poll]:', err.message);
         });
       }, 45000);
 
       this.listening = true;
       this.authState.step = 'connected';
-      console.log(`🎧 [CardXabar] Слушатель активен на аккаунте ${this.userLabel}`);
+      console.log(`🎧 [HUMO] Слушатель активен на аккаунте ${this.userLabel}`);
       return true;
     } catch (err) {
       this.lastError = err.message;
       this.connected = false;
       this.listening = false;
-      console.error('❌ [CardXabar] Ошибка запуска слушателя:', err.message);
+      console.error('❌ [HUMO] Ошибка запуска слушателя:', err.message);
       return false;
     }
   }
@@ -219,14 +286,38 @@ class CardXabarServiceImpl {
   isFromCardXabar(msg) {
     const senderIdStr = msg.senderId ? String(msg.senderId) : '';
     const chatIdStr = msg.chatId ? String(msg.chatId) : '';
-    if (this.cardXabarId && (senderIdStr === this.cardXabarId || chatIdStr === this.cardXabarId)) {
-      return true;
+    for (const botId of this.receiptBotIds.values()) {
+      if (senderIdStr === botId || chatIdStr === botId) {
+        return true;
+      }
     }
     const sender = msg.sender;
-    if (sender && sender.username && sender.username.toLowerCase() === CARDXABAR_USERNAME.toLowerCase()) {
-      this.cardXabarId = String(sender.id);
-      return true;
+    if (sender && sender.username) {
+      const unameLower = sender.username.toLowerCase();
+      if (RECEIPT_BOT_USERNAMES.some(u => u.toLowerCase() === unameLower)) {
+        const sid = String(sender.id);
+        this.receiptBotIds.set(unameLower, sid);
+        if (unameLower === 'humocardbot') this.humoResolved = true;
+        if (!this.cardXabarId) this.cardXabarId = sid;
+        return true;
+      }
     }
+    return false;
+  }
+
+  async resolveAndCheckSender(msg) {
+    try {
+      const peer = await msg.getChat();
+      const uname = peer?.username ? String(peer.username).toLowerCase() : '';
+      if (!uname) return false;
+      if (RECEIPT_BOT_USERNAMES.some(u => u.toLowerCase() === uname)) {
+        const idStr = String(peer.id);
+        this.receiptBotIds.set(uname, idStr);
+        if (uname === 'humocardbot') this.humoResolved = true;
+        if (!this.cardXabarId) this.cardXabarId = idStr;
+        return true;
+      }
+    } catch (e) {}
     return false;
   }
 
@@ -235,14 +326,20 @@ class CardXabarServiceImpl {
     const autoEnabled = dao.getSetting('auto_confirm_enabled') === 'true';
     if (!autoEnabled) return;
 
-    const target = this.cardXabarId ? Number(this.cardXabarId) : CARDXABAR_USERNAME;
-    const messages = await this.client.getMessages(target, { limit: 5 });
-    for (const msg of messages) {
-      if (!msg || msg.out || !msg.message) continue;
-      // Игнорируем сообщения старше 30 минут или пришедшие до старта слушателя
-      const msgMs = (msg.date || 0) * 1000;
-      if (msgMs < this.listenerStartedMs - 10 * 60 * 1000) continue;
-      await this.handleCandidateMessage(msg);
+    const targets = this.receiptBotIds.size > 0
+      ? Array.from(this.receiptBotIds.values()).map(id => Number(id))
+      : RECEIPT_BOT_USERNAMES;
+
+    for (const target of targets) {
+      try {
+        const messages = await this.client.getMessages(target, { limit: 5 });
+        for (const msg of messages) {
+          if (!msg || msg.out || !msg.message) continue;
+          const msgMs = (msg.date || 0) * 1000;
+          if (msgMs < this.listenerStartedMs - 10 * 60 * 1000) continue;
+          await this.handleCandidateMessage(msg);
+        }
+      } catch (e) {}
     }
   }
 
@@ -295,6 +392,9 @@ class CardXabarServiceImpl {
     }
     this.connected = false;
     this.listening = false;
+    this.receiptBotIds.clear();
+    this.humoResolved = false;
+    this.cardXabarId = null;
   }
 
   async cleanupAuthClient() {
@@ -623,6 +723,8 @@ class CardXabarServiceImpl {
     dao.setSetting('auto_confirm_enabled', 'false');
     this.userLabel = '';
     this.cardXabarId = null;
+    this.humoResolved = false;
+    this.receiptBotIds.clear();
     this.lastError = '';
   }
 
@@ -637,7 +739,10 @@ class CardXabarServiceImpl {
       hasSession: Boolean(sessionString),
       sessionStringPreview: sessionString ? sessionString.slice(0, 12) + '...' + sessionString.slice(-8) : '',
       userLabel: this.userLabel,
-      cardXabarResolved: Boolean(this.cardXabarId),
+      cardXabarResolved: Boolean(this.humoResolved || this.receiptBotIds.size > 0 || this.cardXabarId),
+      humoResolved: Boolean(this.humoResolved),
+      resolvedBots: Array.from(this.receiptBotIds.keys()),
+      primaryBot: HUMO_BOT_USERNAME,
       apiId: process.env.TG_API_ID || settings.tg_api_id || '',
       hasApiHash: Boolean(process.env.TG_API_HASH || settings.tg_api_hash),
       phone: settings.tg_phone || settings.fragment_phone || '',
@@ -653,4 +758,4 @@ class CardXabarServiceImpl {
 
 const CardXabarService = new CardXabarServiceImpl();
 
-module.exports = { CardXabarService, parseCardXabarMessage };
+module.exports = { CardXabarService, parseCardXabarMessage, parseUzsNumber };

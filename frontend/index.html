@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="src/styles/main.css?v=2">
+  <link rel="stylesheet" href="src/styles/main.css?v=3">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
     if (window.Telegram && window.Telegram.WebApp) {
@@ -520,18 +520,18 @@
           <div id="broadcastResultBox" class="field-help" style="margin-top:8px; display:none;"></div>
         </div>
 
-        <!-- CardXabar Auto-Confirm Card -->
+        <!-- HUMO Card / Receipt Auto-Confirm Card -->
         <div class="glass-card admin-settings-card" style="margin-top: 14px;" id="cardXabarAdminCard">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <h3 class="card-title" style="margin:0;">Автооплата @CardXabarBot</h3>
+            <h3 class="card-title" style="margin:0;">Автооплата @HUMOcardbot</h3>
             <span id="cxStatusBadge" class="status-badge-clean pending">Не подключён</span>
           </div>
-          <p class="field-help" style="margin-bottom: 12px;">Автоматическая проверка переводов по карте через @CardXabarBot с точностью до 1 сума («копейки»)</p>
+          <p class="field-help" style="margin-bottom: 12px;">Автоматическая проверка переводов на карту HUMO через @HUMOcardbot с точностью до 1 сума</p>
 
           <div class="form-group">
             <label class="form-label" for="settingAutoConfirmEnabled">Режим подтверждения</label>
             <select id="settingAutoConfirmEnabled" class="form-control">
-              <option value="true">Автомат (уникальная сумма + @CardXabarBot)</option>
+              <option value="true">Автомат (уникальная сумма + @HUMOcardbot)</option>
               <option value="false">Вручную (подтверждает администратор)</option>
             </select>
           </div>
@@ -543,7 +543,7 @@
                 <div style="font-size:0.78rem; font-weight:700; color:#fff;">Слушатель работает 24/7</div>
                 <div style="font-size:0.72rem; color:var(--blue-bright);" id="cxAccountLabel">@account</div>
               </div>
-              <span class="status-badge-clean confirmed" id="cxBotResolvedBadge">CardXabar OK</span>
+              <span class="status-badge-clean confirmed" id="cxBotResolvedBadge">HUMO Bot OK</span>
             </div>
             <div style="display:flex; gap:8px; margin-top:8px;">
               <button type="button" class="cta-secondary-btn" style="flex:1; padding:10px; font-size:0.74rem;" onclick="copyCardXabarSession()">
@@ -572,7 +572,7 @@
             </span>
 
             <div class="form-group">
-              <label class="form-label" for="cxPhone">Телефон аккаунта с @CardXabarBot</label>
+              <label class="form-label" for="cxPhone">Телефон аккаунта с @HUMOcardbot</label>
               <input type="text" id="cxPhone" class="form-control" placeholder="+998901234567">
             </div>
 
@@ -654,7 +654,7 @@
 
           <div class="form-group">
             <label class="form-label" for="settingPaynetCards">Запасные карты (опционально, через запятую)</label>
-            <input type="text" id="settingPaynetCards" class="form-control" placeholder="8600..., 9860... — если 2+ карты в @CardXabarBot">
+            <input type="text" id="settingPaynetCards" class="form-control" placeholder="9860..., 8600... — если 2+ карты в @HUMOcardbot">
           </div>
 
           <button type="button" class="cta-secondary-btn" onclick="saveAdminSettings()">
@@ -1057,8 +1057,8 @@
 
   <div class="toast-notification" id="toast"></div>
 
-  <script src="src/utils/api.js?v=2"></script>
-  <script src="src/utils/helpers.js?v=2"></script>
-  <script src="src/app.js?v=2"></script>
+  <script src="src/utils/api.js?v=3"></script>
+  <script src="src/utils/helpers.js?v=3"></script>
+  <script src="src/app.js?v=3"></script>
 </body>
 </html>
