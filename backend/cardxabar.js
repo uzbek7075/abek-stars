@@ -57,14 +57,14 @@ function parseUzsNumber(rawStr) {
  *   🎉 Пополнение
  *   ➕ 19.000,00 UZS
  *   📍 CLICK UZCARD P2P>Tos
- *   💳 HUMOCARD *2577
+ *   💳 HUMOCARD *0000
  *   🕒 18:58 03.12.2026
  *   💰 19.860,00 UZS
  *
  * Пример CardXabar:
  *   🟢 Perevod na kartu
  *   ➕ 1 000.00 UZS
- *   💳 ***5841
+ *   💳 ***0000
  */
 function parseCardXabarMessage(rawText, targetCardLast4 = '') {
   if (!rawText || typeof rawText !== 'string') return null;
