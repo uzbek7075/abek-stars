@@ -118,7 +118,7 @@ function parseCardXabarMessage(rawText, targetCardLast4 = '') {
 
   if (amount === null) return null;
 
-  // Извлекаем последние 4 цифры карты со строки 💳 HUMOCARD *2577 или 💳 ***5841
+  // Извлекаем последние 4 цифры карты со строки 💳 HUMOCARD *0000 или 💳 ***0000
   let cardLast4 = '';
   for (const line of lines) {
     const cm = line.match(/(?:💳|HUMOCARD|HUMO|UZCARD)[^0-9]*[*•xX]*\s*(\d{4})\b/i);
